@@ -6,7 +6,6 @@ I lowk took this idea and made the filter with Gemini I'm not learning complex r
 
 I was originally gonna just run some banned phrases but this is a bit more robust"""
 
-
 import re
 
 banned_names = ["樋口", "深井", "ヤンヤン", "ひろゆき"]

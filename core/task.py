@@ -24,10 +24,6 @@ class Task:
     status: TaskStatus = TaskStatus.PENDING
     error_message: Optional[str] = None
 
-    # Pipeline artifacts (filled by core.py as steps complete)
-    video_title: Optional[str] = None
-
-
 class TaskFactory:
     @staticmethod
     def create(source: str, task_type: TaskType) -> Task:

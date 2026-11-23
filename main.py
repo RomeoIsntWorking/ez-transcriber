@@ -40,7 +40,7 @@ def main():
             if not core.queue:
                 print("[!] Queue is currently empty. Add at least one task first.")
                 continue
-
+            
             # Run the batch
             core.process_task_list()
 

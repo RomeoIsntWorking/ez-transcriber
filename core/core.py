@@ -1,12 +1,10 @@
-import os
-import shutil
 from pathlib import Path
 from typing import List, Optional
 
 from core.task import Task, TaskStatus, TaskType
 from utils.downloader import download_youtube_audio
+from utils.converter import convert_file_path
 from utils.transcriber import generate_srt
-
 
 # from transcriber import generate_srt
 # import yt_dlp
@@ -17,11 +15,12 @@ class PipelineCore:
         self.output_dir = Path("outputs")
         self.queue: List[Task] = []
 
-    def load_task(self, task: Task) -> None:
+    def load_task(self, task: Task):
         self.queue.append(task)
         print(f"[Core] Enqueued task: {task.source} (Queue size: {len(self.queue)})")
 
-    def process_task_list(self) -> None:
+    # Begins the batch processing of all tasks in the queue. Each task is processed sequentially.
+    def process_task_list(self):
         if not self.queue:
             print("[Core] No tasks in queue to process.")
             return
@@ -39,17 +38,21 @@ class PipelineCore:
 
     def process_task(self, task: Task) -> None:
         try:
-            # This turns the source into an actual .mp3 file
+            # Checks if it's a local file or YouTube link and converts it a .mp3 file
             if task.task_type == TaskType.YT_LINK:
                 task.status = TaskStatus.DOWNLOADING
                 audio_file, clean_title = download_youtube_audio(
                     task.source,
                     self.output_dir,)
-                task.video_title = clean_title
+                
             elif task.task_type == TaskType.LOCAL_FILE:
-                # TODO: Make an FFMPEG Helper Method to convert local files to mp3 (videos and audio files)
-                return None
+                task.status = TaskStatus.CONVERTING
+                audio_file, clean_title = convert_file_path(
+                    Path(task.source),
+                    self.output_dir
+                )
 
+            
             task.status = TaskStatus.TRANSCRIBING
             subtitle_path, transcript_path = generate_srt(
                 audio_file,
@@ -58,7 +61,7 @@ class PipelineCore:
             )
 
             task.status = TaskStatus.COMPLETED
-            print(f"[Core] Task succeeded: {task.video_title}")
+            print(f"[Core] Task succeeded: {clean_title}")
 
         except Exception as e:
             task.status = TaskStatus.FAILED
