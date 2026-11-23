@@ -26,9 +26,10 @@ def format_timestamp(seconds: float) -> str:
 def generate_srt(audio_path: Path,
                  srt_output_path: Path,
                  txt_output_path: Optional[Path],
-                 model_name: str = "large-v3-turbo",
-                 device: str = "cuda",
-                 compute_type: str = "float16") -> tuple[Optional[Path], Optional[Path]]: # sub & transc.
+                 lang: str,
+                 model_name: str,
+                 device: str,
+                 compute_type: str) -> tuple[Optional[Path], Optional[Path]]: # sub & transc.
     # Making sure the target directories exist before doing expensive model work
     if srt_output_path:
         srt_output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -38,10 +39,10 @@ def generate_srt(audio_path: Path,
     print(f"[Whisper] Loading {model_name} on {device}...")
     model = WhisperModel(model_name, device=device, compute_type=compute_type)
 
-    print(f"Transcribing '{audio_path}'... This will take longer than Kotoba.")
+    print(f"Transcribing '{audio_path}'...")
     segments, info = model.transcribe(
         str(audio_path),
-        language="ja", # You can make this something you can adjust later
+        language=lang,
         condition_on_previous_text=False
     )
 

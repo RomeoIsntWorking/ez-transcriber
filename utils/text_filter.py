@@ -2,9 +2,8 @@
 I got this idea when I noticed Whisper hallucinating speaker labels from COTEN radio,and sometimes
 in the middle of a sentence. So we're passing the text through a filter before putting it in the subs.
 
-I lowk took this idea and made the filter with Gemini I'm not learning complex re syntax rn
-
-I was originally gonna just run some banned phrases but this is a bit more robust"""
+I was originally gonna just run some banned phrases but this is a bit more robust
+"""
 
 import re
 

@@ -5,15 +5,15 @@ from core.task import Task, TaskStatus, TaskType
 from utils.downloader import download_youtube_audio
 from utils.converter import convert_file_path
 from utils.transcriber import generate_srt
+from utils.config import load_config, save_config
 
 # from transcriber import generate_srt
 # import yt_dlp
 
 class PipelineCore:
     def __init__(self):
-        # We're hardcoding the output until we get .json and impl user request to be rememebered.
-        self.output_dir = Path("outputs")
         self.queue: List[Task] = []
+        self.config = load_config()
 
     def load_task(self, task: Task):
         self.queue.append(task)
@@ -43,25 +43,33 @@ class PipelineCore:
                 task.status = TaskStatus.DOWNLOADING
                 audio_file, clean_title = download_youtube_audio(
                     task.source,
-                    self.output_dir,)
+                    Path(self.config["output_dir"]),)
                 
             elif task.task_type == TaskType.LOCAL_FILE:
                 task.status = TaskStatus.CONVERTING
                 audio_file, clean_title = convert_file_path(
                     Path(task.source),
-                    self.output_dir
+                    Path(self.config["output_dir"])
                 )
 
             
             task.status = TaskStatus.TRANSCRIBING
             subtitle_path, transcript_path = generate_srt(
                 audio_file,
-                self.output_dir / f"{clean_title}.srt",
-                self.output_dir / f"{clean_title}.txt",
+                self.config["output_dir"] / f"{clean_title}.srt",
+                self.config["output_dir"] / f"{clean_title}.txt",
+                self.config["language"],
+                self.config["model_name"],
+                self.config["device"],
+                self.config["compute_type"]
             )
 
             task.status = TaskStatus.COMPLETED
             print(f"[Core] Task succeeded: {clean_title}")
+
+            # TODO: Delete unneeded files like .txt and .mp3 AFTER so I don't have to do anything extra
+            # prob could work some extra logic but I can't be bothered
+
 
         except Exception as e:
             task.status = TaskStatus.FAILED
@@ -80,3 +88,11 @@ class PipelineCore:
 
         # Clear queue so next batch run starts fresh
         self.queue.clear()
+
+    def update_config(self, target_setting: str, new_setting):
+        if target_setting not in self.config:
+            raise ValueError("This is not a setting.")
+
+        self.config[target_setting] = new_setting
+        save_config(self.config)
+        
