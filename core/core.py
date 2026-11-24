@@ -15,9 +15,13 @@ class PipelineCore:
         self.queue: List[Task] = []
         self.config = load_config()
 
+    
+    # TODO: store loaded tasks in .json and checks for it on start up so the queueu persists after runtime
     def load_task(self, task: Task):
         self.queue.append(task)
         print(f"[Core] Enqueued task: {task.source} (Queue size: {len(self.queue)})")
+
+
 
     # Begins the batch processing of all tasks in the queue. Each task is processed sequentially.
     def process_task_list(self):
@@ -43,21 +47,22 @@ class PipelineCore:
                 task.status = TaskStatus.DOWNLOADING
                 audio_file, clean_title = download_youtube_audio(
                     task.source,
-                    Path(self.config["output_dir"]),)
+                    Path(self.config["temp_output_dir"]),)
                 
             elif task.task_type == TaskType.LOCAL_FILE:
                 task.status = TaskStatus.CONVERTING
                 audio_file, clean_title = convert_file_path(
                     Path(task.source),
-                    Path(self.config["output_dir"])
+                    Path(self.config["temp_output_dir"])
                 )
 
             
             task.status = TaskStatus.TRANSCRIBING
             subtitle_path, transcript_path = generate_srt(
                 audio_file,
-                self.config["output_dir"] / f"{clean_title}.srt",
-                self.config["output_dir"] / f"{clean_title}.txt",
+                Path(self.config["output_dir"]) / f"{clean_title}.srt",
+                # TODO: Only generates transcripts when asked 
+                Path(self.config["temp_output_dir"]) / f"{clean_title}.txt", 
                 self.config["language"],
                 self.config["model_name"],
                 self.config["device"],
@@ -67,16 +72,14 @@ class PipelineCore:
             task.status = TaskStatus.COMPLETED
             print(f"[Core] Task succeeded: {clean_title}")
 
-            # TODO: Delete unneeded files like .txt and .mp3 AFTER so I don't have to do anything extra
-            # prob could work some extra logic but I can't be bothered
-
+            # TODO: delete .mp3 file destination when complete unless requested
 
         except Exception as e:
             task.status = TaskStatus.FAILED
             task.error_message = str(e)
             print(f"[Core] Task failed: {e}")
+        
 
-    # TODO: Make sure it goes back to the original input prompt
     def finished_task_list(self) -> None:
         """Signals that all items in the queue have been processed and prints report."""
         succeeded = sum(1 for t in self.queue if t.status == TaskStatus.COMPLETED)
@@ -86,8 +89,7 @@ class PipelineCore:
         print(f"Total: {len(self.queue)} | Completed: {succeeded} | Failed: {failed}")
         print("================================================\n")
 
-        # Clear queue so next batch run starts fresh
-        self.queue.clear()
+        # TODO: Remove all files from temp folder, this keeps it clean when some files are left over during crashes
 
     def update_config(self, target_setting: str, new_setting):
         if target_setting not in self.config:

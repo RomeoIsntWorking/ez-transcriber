@@ -2,7 +2,8 @@ import json
 from pathlib import Path
 
 DEFAULT_CONFIG ={
-    "output_dir": "outputs",
+    "temp_output_dir": "outputs", # This will be where the downloads go by default on runtime
+    "output_dir": "outputs", # This is the desired output dir the user chooses, if it default we won't proceed...
     "keep_audio": False,
     "make_transcript": False,
     "language": "ja",

@@ -47,3 +47,4 @@ class TaskFactory:
             task_type=task_type,
             source=cleaned_source
         )
+
