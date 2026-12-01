@@ -1,7 +1,8 @@
 import sys
 from pathlib import Path
 from core.core import PipelineCore
-from core.task import TaskFactory, TaskType
+from core.task import TaskFactory, TaskType, Task
+from pathlib import Path
 
 
 def prompt_task_type() -> TaskType | None:
@@ -57,10 +58,10 @@ def main():
 
         # Let TaskFactory validate input (checks URLs and file existence)
         try:
-            task = TaskFactory.create(source=source_input, task_type=task_type)
-            core.load_task(task)
+            core.load_task(source=source_input, task_type=task_type)
         except (ValueError, FileNotFoundError) as err:
             print(f"[Error] {err}")
+
 
 
 if __name__ == "__main__":

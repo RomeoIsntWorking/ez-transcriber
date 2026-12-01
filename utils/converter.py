@@ -13,6 +13,7 @@ def convert_file_path(path: Path, output_dir: Path) -> tuple[Path, str]: # Path 
     # TODO: I need find out what happens when we feed an .mp3 
     # I don't wanna use the source as a ref since we can delete it by mistake, I'd rather make a copy
     # and work with that, keeping the pipeline the same regardless
+    
     if path.suffix.lower() not in allowed_extensions:
         raise ValueError(f"Unsupported format: '{path.suffix}'")
     
