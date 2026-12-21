@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Optional
 
 import typer
+from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
@@ -20,7 +21,7 @@ from easytranscriber.utils.text_filter import compile_patterns
 app = typer.Typer(
     name="easytranscriber",
     help="Download, convert, and transcribe YouTube videos or local media with faster-whisper.",
-    no_args_is_help=True,
+    no_args_is_help=False,
     add_completion=False,
 )
 console = Console()
@@ -335,7 +336,7 @@ def _print_queue(core: PipelineCore) -> None:
     console.print(table)
 
 
-"""Transcribe a single YouTube URL or local file immediately, skipping queues."""
+
 @app.command()
 def run(
     source: str = typer.Argument(..., help="A YouTube URL or local media file."),
@@ -350,6 +351,7 @@ def run(
     keep_audio: bool = typer.Option(False, "--keep-audio", help="Keep the extracted .mp3 in the output folder."),
     verbose: bool = typer.Option(False, "-v", "--verbose", help="Print transcribed lines and extra logs."),
 ) -> None:
+    """Transcribe a single YouTube URL or local file immediately, skipping queues."""
     _configure_logging(verbose)
 
     core = PipelineCore(persist_queue=False, quiet_downloads=not verbose)
@@ -377,7 +379,7 @@ def run(
         raise typer.Exit(code=1)
 
 
-"""Add YouTube URLs or local files to the saved queue (queue.json) for later."""
+
 @app.command()
 def add(
     sources: list[str] = typer.Argument(..., help="One or more YouTube URLs or local media files to queue."),
@@ -387,6 +389,7 @@ def add(
     transcript_only: bool = typer.Option(False, "--transcript-only", help="Save only the .txt transcript (skip .srt)."),
     keep_audio: bool = typer.Option(False, "--keep-audio", help="Keep the extracted .mp3 in the output folder."),
 ) -> None:
+    """Add YouTube URLs or local files to the saved queue (queue.json) for later."""
     _configure_logging(verbose=False)
     if label and len(sources) > 1:
         console.print("[yellow]Warning:[/yellow] --label is ignored when multiple sources are provided.")
@@ -527,22 +530,46 @@ when the model hears Japanese males talking it can hallucinate these names into 
 SUGGESTED_BANNED_PHRASES = ["樋口", "深井", "ヤンヤン", "ひろゆき"]
 
 
-"""Interactive sub-menu for adding/removing banned phrases."""
 def _edit_banned_phrases_interactive(core: PipelineCore) -> None:
+    """Interactive sub-menu for adding/removing banned phrases."""
     while True:
         phrases: list[str] = list(core.config.get("banned_phrases") or [])
-        current = ", ".join(phrases) if phrases else "(none)"
-        console.print(f"\n[bold cyan]{_display_key('banned_phrases')}[/bold cyan] (current: {current})")
-        console.print("  [dim]Commands:[/dim] [bold]add <phrase>[/bold] | [bold]remove <phrase>[/bold] | [bold]suggested[/bold] | [bold]clear[/bold] | [bold]q[/bold]")
+        table = Table(
+            title="Banned Phrases",
+            box=box.ROUNDED,
+            border_style="cyan",
+            show_lines=False,
+        )
+        table.add_column("#", style="dim", justify="right")
+        table.add_column("Phrase", style="bold yellow")
+        if phrases:
+            for idx, p in enumerate(phrases, start=1):
+                table.add_row(str(idx), p)
+        else:
+            table.add_row("-", "[dim](none configured)[/dim]")
 
-        raw = typer.prompt("Action (blank to go back)", default="", show_default=False).strip()
-        if raw.lower() in ("", "q", "quit", "back"):
+        console.print()
+        console.print(table)
+        console.print(
+            Panel(
+                "[bold cyan]add <phrase>[/bold cyan]  ·  "
+                "[bold cyan]remove <phrase>[/bold cyan]  ·  "
+                "[bold cyan]suggested[/bold cyan]  ·  "
+                "[bold cyan]clear[/bold cyan]  ·  "
+                "[dim]b / Enter (back)[/dim]",
+                box=box.ROUNDED,
+                border_style="dim",
+            )
+        )
+
+        raw = typer.prompt("banned_phrases>", prompt_suffix=" ", default="", show_default=False).strip()
+        if raw.lower() in ("", "b", "q", "quit", "back"):
             return
 
         lower = raw.lower()
         if lower == "clear":
             core.update_config("banned_phrases", [])
-            console.print("[green]Cleared banned_phrases.[/green]")
+            console.print("[green]Cleared banned phrases.[/green]")
         elif lower == "suggested":
             merged = list(phrases)
             for p in SUGGESTED_BANNED_PHRASES:
@@ -571,19 +598,26 @@ def _edit_banned_phrases_interactive(core: PipelineCore) -> None:
             else:
                 console.print(f"[yellow]Not found in list:[/yellow] '{target}'")
         else:
-            console.print("[red]Unknown action.[/red] Use 'add <phrase>', 'remove <phrase>', 'suggested', 'clear', or 'q'.")
+            console.print("[red]Unknown action.[/red] Use 'add <phrase>', 'remove <phrase>', 'suggested', 'clear', or 'b'.")
 
-"""A while-loop that stays open while the user adjust banned phrases"""
+
 def _edit_setting_interactive(core: PipelineCore, key: str) -> None:
+    """Edit a single setting with numbered Rich options or folder input."""
     if key == "banned_phrases":
         _edit_banned_phrases_interactive(core)
         return
 
     current = _display_value(key, core.config[key])
-    console.print(f"\n[bold cyan]{_display_key(key)}[/bold cyan] (current: {current})")
+    console.print(
+        Panel(
+            f"[bold cyan]{_display_key(key)}[/bold cyan]  [dim]Current:[/dim] [bold]{current}[/bold]",
+            box=box.ROUNDED,
+            border_style="cyan",
+        )
+    )
 
     if key in ("output_dir", "temp_output_dir"):
-        raw = typer.prompt("Enter new folder path (blank to cancel)", default="", show_default=False).strip()
+        raw = typer.prompt("New folder path (blank to cancel)", default="", show_default=False).strip()
         if not raw:
             return
         chosen = Path(raw).expanduser().resolve()
@@ -596,12 +630,16 @@ def _edit_setting_interactive(core: PipelineCore, key: str) -> None:
             console.print(f"[red]Could not create '{chosen}':[/red] {err}")
             return
         core.update_config(key, str(chosen))
-        console.print(f"[green]Updated[/green] {key}: {chosen}")
+        console.print(f"[green]Updated[/green] {_display_key(key)}: {chosen}")
         return
 
     options = CONFIG_OPTIONS.get(key, [])
+    opt_table = Table(box=box.ROUNDED, border_style="dim", show_header=False)
+    opt_table.add_column("#", style="bold cyan", justify="right")
+    opt_table.add_column("Option")
     for idx, (label, _) in enumerate(options, start=1):
-        console.print(f"  {idx}. {label}")
+        opt_table.add_row(str(idx), label)
+    console.print(opt_table)
 
     choice = typer.prompt("Select option number (blank to cancel)", default="", show_default=False).strip()
     if not choice:
@@ -613,7 +651,7 @@ def _edit_setting_interactive(core: PipelineCore, key: str) -> None:
 
     _, selected_value = options[int(choice) - 1]
     if selected_value == "__custom__":
-        custom = typer.prompt(f"Enter custom value for {key}").strip()
+        custom = typer.prompt(f"Enter custom value for {_display_key(key)}").strip()
         if not custom:
             return
         selected_value = custom
@@ -624,21 +662,37 @@ def _edit_setting_interactive(core: PipelineCore, key: str) -> None:
     core.update_config(key, selected_value)
     console.print(f"[green]Updated[/green] {_display_key(key)}: {_display_value(key, selected_value)}")
 
-"""A while-loop that stays open for the user to select settings to adjust"""
+
 def _edit_config_interactive(core: PipelineCore) -> None:
-    keys = list(core.config.keys())
+    """Interactive settings menu loop styled with Rich tables."""
+    keys = [k for k in core.config.keys() if k != "temp_output_dir"]
     while True:
-        console.print(f"\n[bold]Settings[/bold] [dim]({CONFIG_PATH})[/dim]")
+        table = Table(
+            title=f"Settings  [dim]({CONFIG_PATH})[/dim]",
+            box=box.ROUNDED,
+            border_style="cyan",
+            show_lines=False,
+        )
+        table.add_column("#", style="bold cyan", justify="right")
+        table.add_column("Setting", style="bold")
+        table.add_column("Current Value", overflow="fold")
+
         for idx, key in enumerate(keys, start=1):
-            console.print(f"  {idx}. [bold]{_display_key(key)}[/bold]: {_display_value(key, core.config[key])}")
+            val = _display_value(key, core.config[key])
+            val_style = "yellow" if val == "not set" else ("dim" if val == "(none)" else "green")
+            table.add_row(str(idx), _display_key(key), f"[{val_style}]{val}[/{val_style}]")
+
+        console.print()
+        console.print(table)
 
         selection = typer.prompt(
-            "\nType a setting number or name to edit (or 'q' to quit)",
-            default="q",
+            "config> Setting number or name (b / Enter to go back)",
+            prompt_suffix=" ",
+            default="",
             show_default=False,
         ).strip()
 
-        if selection.lower() in ("q", "quit", "exit", ""):
+        if selection.lower() in ("", "b", "back", "q", "quit", "exit"):
             break
 
         matched_key = None
@@ -726,6 +780,302 @@ def doctor() -> None:
     table.add_row("queue.json", "[green]FOUND[/green]" if QUEUE_PATH.exists() else "[dim]empty[/dim]", str(QUEUE_PATH))
 
     console.print(table)
+
+
+def _prompt_output_mode() -> tuple[bool, bool]:
+    """Prompt for output mode and return (transcript, transcript_only) flags."""
+    mode_table = Table(box=box.ROUNDED, border_style="dim", show_header=False)
+    mode_table.add_column("#", style="bold cyan", justify="right")
+    mode_table.add_column("Output Mode")
+    mode_table.add_row("1", "Config default")
+    mode_table.add_row("2", "Transcript only (.txt)")
+    mode_table.add_row("3", "Both (.srt + .txt)")
+    console.print(mode_table)
+
+    mode = typer.prompt("Select mode (1-3)", default="1", show_default=False).strip()
+    if mode == "2":
+        return False, True
+    if mode == "3":
+        return True, False
+    return False, False
+
+
+def _render_status_banner(subtitle: str = "") -> None:
+    """Render a clean Rich header showing live model, language, output_dir, and queue size."""
+    cfg = load_config(CONFIG_PATH) if CONFIG_PATH.exists() else DEFAULT_CONFIG
+    queued = len(PipelineCore(persist_queue=True).queue) if QUEUE_PATH.exists() else 0
+    out_dir = cfg.get("output_dir") or "not set"
+    lang = cfg.get("language") or "auto"
+    model = cfg.get("selected_model", "large-v3-turbo")
+
+    title_line = "[bold cyan]EasyTranscriber[/bold cyan]"
+    if subtitle:
+        title_line += f"  [dim]›[/dim]  [bold]{subtitle}[/bold]"
+    status_line = (
+        f"[dim]Model:[/dim] [white]{model}[/white]   "
+        f"[dim]Lang:[/dim] [white]{lang}[/white]   "
+        f"[dim]Queue:[/dim] [bold yellow]{queued}[/bold yellow]   "
+        f"[dim]Output:[/dim] [white]{out_dir}[/white]"
+    )
+    console.print(Panel(f"{title_line}\n{status_line}", box=box.ROUNDED, border_style="cyan"))
+
+
+def _menu_run() -> None:
+    """Stay inside the single-transcription menu until the user chooses to go back."""
+    while True:
+        console.print()
+        _render_status_banner("Single Transcription")
+        source = typer.prompt(
+            "run> YouTube URL or local file path (b / Enter to go back)",
+            prompt_suffix=" ",
+            default="",
+            show_default=False,
+        ).strip()
+        if source.lower() in ("", "b", "back", "q", "quit"):
+            return
+
+        label = typer.prompt("Custom label (blank for auto)", default="", show_default=False).strip() or None
+        lang = typer.prompt("Language override (e.g. en, ja, auto; blank for default)", default="", show_default=False).strip() or None
+        transcript, transcript_only = _prompt_output_mode()
+
+        try:
+            run(
+                source=source,
+                output=None,
+                label=label,
+                language=lang,
+                model=None,
+                device=None,
+                compute_type=None,
+                transcript=transcript,
+                transcript_only=transcript_only,
+                keep_audio=False,
+                verbose=False,
+            )
+        except (typer.Exit, typer.Abort, KeyboardInterrupt):
+            continue
+
+
+def _menu_add() -> None:
+    """Stay inside the queue-adding menu so users can queue multiple items back-to-back."""
+    while True:
+        console.print()
+        _render_status_banner("Add to Queue")
+        _print_queue(PipelineCore(persist_queue=True))
+
+        source = typer.prompt(
+            "\nadd> YouTube URL or local file path (b / Enter to go back)",
+            prompt_suffix=" ",
+            default="",
+            show_default=False,
+        ).strip()
+        if source.lower() in ("", "b", "back", "q", "quit"):
+            return
+
+        label = typer.prompt("Custom label (blank for auto)", default="", show_default=False).strip() or None
+        lang = typer.prompt("Language override (e.g. en, ja, auto; blank for default)", default="", show_default=False).strip() or None
+        transcript, transcript_only = _prompt_output_mode()
+
+        try:
+            add(
+                sources=[source],
+                label=label,
+                language=lang,
+                transcript=transcript,
+                transcript_only=transcript_only,
+                keep_audio=False,
+            )
+        except (typer.Exit, typer.Abort, KeyboardInterrupt):
+            continue
+
+
+def _menu_queue() -> None:
+    """Interactive queue manager loop (view, add, remove by #, clear, or run batch)."""
+    while True:
+        console.print()
+        _render_status_banner("Queue Manager")
+        core = PipelineCore(persist_queue=True)
+        _print_queue(core)
+        console.print(
+            Panel(
+                "[bold cyan]add[/bold cyan]  ·  "
+                "[bold cyan]remove <#>[/bold cyan]  ·  "
+                "[bold cyan]clear[/bold cyan]  ·  "
+                "[bold cyan]batch[/bold cyan]  ·  "
+                "[dim]b / Enter (back)[/dim]",
+                box=box.ROUNDED,
+                border_style="dim",
+            )
+        )
+
+        action = typer.prompt("queue>", prompt_suffix=" ", default="", show_default=False).strip()
+        lower = action.lower()
+        if lower in ("", "b", "back", "q", "quit"):
+            return
+        if lower == "add":
+            _menu_add()
+        elif lower == "clear":
+            if not core.queue:
+                console.print("[dim]Queue is already empty.[/dim]")
+            elif typer.confirm("Clear all items from queue.json?", default=False):
+                queue(clear=True)
+        elif lower == "batch":
+            try:
+                batch(
+                    output=None,
+                    language=None,
+                    model=None,
+                    device=None,
+                    compute_type=None,
+                    transcript_only=False,
+                    verbose=False,
+                )
+            except (typer.Exit, typer.Abort, KeyboardInterrupt):
+                continue
+        elif lower.startswith("remove "):
+            raw_idx = action[7:].strip()
+            if not raw_idx.isdigit() or not (1 <= int(raw_idx) <= len(core.queue)):
+                console.print(f"[red]Invalid item number:[/red] '{raw_idx}'")
+                continue
+            removed = core.queue.pop(int(raw_idx) - 1)
+            core._save_queue()
+            console.print(f"[green]Removed:[/green] {removed.label or removed.source}")
+        else:
+            console.print("[red]Unknown action.[/red] Use 'add', 'remove <#>', 'clear', 'batch', or 'b'.")
+
+
+def _menu_syntax() -> None:
+    """Display a Rich CLI syntax and flag cheat sheet."""
+    console.clear()
+    _render_status_banner("CLI Syntax & Flags")
+
+    cmd_table = Table(title="Direct Commands  [dim](use 'easyt' or 'easytranscriber')[/dim]", box=box.ROUNDED, border_style="cyan")
+    cmd_table.add_column("Command", style="bold cyan", no_wrap=True)
+    cmd_table.add_column("What it does")
+    cmd_table.add_row("easyt", "Open this interactive dashboard")
+    cmd_table.add_row("easyt run <source>", "Transcribe one YouTube URL or local file immediately")
+    cmd_table.add_row("easyt add <source...>", "Add one or more URLs / local files to queue.json")
+    cmd_table.add_row("easyt queue [--clear]", "View or clear the saved queue")
+    cmd_table.add_row("easyt batch", "Transcribe everything pending in queue.json")
+    cmd_table.add_row("easyt config [--set k=v]", "Open settings menu or update one setting directly")
+    cmd_table.add_row("easyt doctor", "Check Python, ffmpeg, CUDA/CPU, and file paths")
+    console.print(cmd_table)
+
+    flag_table = Table(title="Common Flags  [dim](for run / add / batch)[/dim]", box=box.ROUNDED, border_style="dim")
+    flag_table.add_column("Flag", style="bold yellow", no_wrap=True)
+    flag_table.add_column("Description")
+    flag_table.add_row("-o, --output <dir>", "Override output directory for this run")
+    flag_table.add_row("--label <name>", "Custom output filename (single source)")
+    flag_table.add_row("-l, --lang <code>", "Language code (en, ja, es...) or 'auto'")
+    flag_table.add_row("-m, --model <name>", "Whisper model (large-v3-turbo, small, etc.)")
+    flag_table.add_row("--transcript", "Also save a timestamped .txt transcript")
+    flag_table.add_row("--transcript-only", "Save ONLY the .txt transcript (skip .srt)")
+    flag_table.add_row("--keep-audio", "Keep the extracted .mp3 in the output folder")
+    flag_table.add_row("--device / --compute-type", "Override hardware (cuda/cpu, float16/int8)")
+    flag_table.add_row("-v, --verbose", "Print live transcribed lines and extra logs")
+    console.print(flag_table)
+
+    console.print(
+        Panel(
+            "[dim]# Quick examples[/dim]\n"
+            "[bold]easyt run[/bold] https://youtu.be/VIDEO_ID -l ja --label ep01\n"
+            "[bold]easyt run[/bold] lecture.mp4 --transcript-only\n"
+            "[bold]easyt add[/bold] clip1.mp4 https://youtu.be/VIDEO_ID && [bold]easyt batch[/bold]",
+            title="Examples",
+            box=box.ROUNDED,
+            border_style="dim",
+        )
+    )
+    typer.prompt("\nPress Enter to return to menu", default="", show_default=False)
+
+
+def _interactive_shell() -> None:
+    """Interactive Rich menu loop launched when running 'easyt' / 'easytranscriber' with no arguments."""
+    menu_items = [
+        ("1", "run", "Transcribe a single YouTube URL or local file now"),
+        ("2", "add", "Add YouTube URLs or local files to the queue"),
+        ("3", "queue", "View, remove, or clear queued items"),
+        ("4", "batch", "Transcribe everything currently in the queue"),
+        ("5", "config", "Edit settings (model, language, output dir, banned phrases)"),
+        ("6", "doctor", "Check Python, ffmpeg, and CUDA/CPU"),
+        ("7", "syntax", "CLI commands, flags, and usage cheat sheet"),
+        ("q", "exit", "Exit EasyTranscriber"),
+    ]
+    menu_map = {num: name for num, name, _ in menu_items if num != "q"}
+
+    while True:
+        console.clear()
+        _render_status_banner("Main Menu")
+
+        menu_table = Table(box=box.ROUNDED, border_style="dim", show_header=True)
+        menu_table.add_column("#", style="bold cyan", justify="right", width=3)
+        menu_table.add_column("Command", style="bold white", width=10)
+        menu_table.add_column("Description", style="dim")
+        for num, name, desc in menu_items:
+            style = "dim" if num == "q" else ""
+            menu_table.add_row(num, name, desc, style=style)
+        console.print(menu_table)
+
+        try:
+            choice = typer.prompt("easyt>", prompt_suffix=" ", default="", show_default=False).strip().lower()
+        except (typer.Abort, KeyboardInterrupt, EOFError):
+            console.print("\n[dim]Exiting EasyTranscriber...[/dim]")
+            break
+
+        if choice in ("q", "quit", "exit"):
+            console.print("[dim]Exiting EasyTranscriber...[/dim]")
+            break
+        if not choice:
+            continue
+
+        cmd = menu_map.get(choice, choice)
+
+        try:
+            if cmd == "run":
+                _menu_run()
+            elif cmd == "add":
+                _menu_add()
+            elif cmd == "queue":
+                _menu_queue()
+            elif cmd == "batch":
+                console.print()
+                _render_status_banner("Batch Run")
+                batch(
+                    output=None,
+                    language=None,
+                    model=None,
+                    device=None,
+                    compute_type=None,
+                    transcript_only=False,
+                    verbose=False,
+                )
+                typer.prompt("\nPress Enter to return to menu", default="", show_default=False)
+            elif cmd == "config":
+                core = PipelineCore(persist_queue=False)
+                _edit_config_interactive(core)
+            elif cmd == "doctor":
+                console.print()
+                doctor()
+                typer.prompt("\nPress Enter to return to menu", default="", show_default=False)
+            elif cmd == "syntax":
+                _menu_syntax()
+            else:
+                console.print(f"[red]Unknown command:[/red] '{choice}'. Enter 1-7, a command name, or 'q'.")
+                typer.prompt("Press Enter to continue", default="", show_default=False)
+        except (typer.Exit, typer.Abort, KeyboardInterrupt):
+            typer.prompt("\nPress Enter to return to menu", default="", show_default=False)
+            continue
+
+
+@app.callback(invoke_without_command=True)
+def main(ctx: typer.Context) -> None:
+    """Launch interactive mode when run with no command; otherwise run the subcommand directly."""
+    if ctx.invoked_subcommand is not None:
+        return
+    if not sys.stdin.isatty():
+        typer.echo(ctx.get_help())
+        raise typer.Exit()
+    _interactive_shell()
 
 
 if __name__ == "__main__":
