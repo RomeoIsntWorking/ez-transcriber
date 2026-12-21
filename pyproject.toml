@@ -1,11 +1,15 @@
 [project]
 name = "subtitlegenerator"
 version = "0.1.0"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 dependencies = [
+    "av>=11,<17",
     "faster-whisper>=1.2.1",
     "ffmpeg-python>=0.2.0",
     "nvidia-cublas-cu12>=12.9.2.10",
     "nvidia-cudnn-cu12>=9.27.0.42",
+    "rich>=15.0.0",
+    "textual>=8.2.8",
+    "typer>=0.29.3",
     "yt-dlp>=2026.8.19",
 ]
