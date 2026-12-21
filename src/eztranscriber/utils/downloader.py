@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Callable
 import yt_dlp
 
-from easytranscriber.utils.converter import ensure_ffmpeg_available, sanitize_filename
+from eztranscriber.utils.converter import ensure_ffmpeg_available, sanitize_filename
 
 
 def download_youtube_audio(

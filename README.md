@@ -1,4 +1,4 @@
-# EasyTranscriber
+# EZTranscriber
 
 A local audio transcription tool that uses ffmpeg or yt-dlp to extract audio and faster-whisper to transcribe that audio into a usable .srt file or a .txt transcript that you can use.
 
@@ -6,7 +6,7 @@ This tool was originally made for Japanese immersion, allowing users to transcri
 
 **Note: I'm not including a demo video, mainly because I don't want to and the tool is pretty easy to use once you install it. Might add one later or if someone makes a better one I'll just add it.**
 
-![EasyTranscriber Dashboard](https://raw.githubusercontent.com/RomeoIsntWorking/easy-transcriber/main/assets/Easy_Transcriber_Dashboard.png)
+![EZTranscriber Dashboard](https://raw.githubusercontent.com/RomeoIsntWorking/easy-transcriber/main/assets/Easy_Transcriber_Dashboard.png)
 
 ## Prerequisites
 
@@ -19,9 +19,9 @@ This tool was originally made for Japanese immersion, allowing users to transcri
 
 ### 1. Install `uv` *(optional, recommended)*
 
-You can install `easy-transcriber` with [`uv`](https://docs.astral.sh/uv/), [`pipx`](https://pipx.pypa.io/), or plain `pip`:
+You can install `eztranscriber` with [`uv`](https://docs.astral.sh/uv/), [`pipx`](https://pipx.pypa.io/), or plain `pip`:
 
-- **`uv` (recommended):** no need to install Python manually (`uv` fetches `3.11–3.14` automatically), keeps `easy-transcriber` in its own isolated environment, avoids conflicts with other packages, and lets you update hassle-free with a single command.
+- **`uv` (recommended):** no need to install Python manually (`uv` fetches `3.11–3.14` automatically), keeps `eztranscriber` in its own isolated environment, avoids conflicts with other packages, and lets you update hassle-free with a single command.
 - **`pipx` / `pip`:** requires Python `3.11–3.14` already installed on `PATH`, and `pip` installs into your active environment where it can clash with other packages.
 
 The steps below use `uv`:
@@ -52,38 +52,38 @@ The steps below use `uv`:
   - Ubuntu / Debian: `sudo apt install ffmpeg`
   - Arch: `sudo pacman -S ffmpeg`
 
-### 3. Install `easy-transcriber`
+### 3. Install `eztranscriber`
 
-This registers both the **`easytranscriber`** and **`easyt`** commands globally.
+This registers both the **`eztranscriber`** and **`ezt`** commands globally.
 
 #### Windows & Linux (with NVIDIA GPU / CUDA)
 
 ```bash
-uv tool install "easy-transcriber[cuda]"
+uv tool install --python 3.13 "eztranscriber[cuda]"
 ```
 
 #### Windows, macOS, & Linux (CPU-only)
 
 ```bash
-uv tool install easy-transcriber
+uv tool install --python 3.13 eztranscriber
 ```
 
-> **Tip:** If your system Python is 3.15+, let `uv` install a compatible version automatically (or run `uv python install 3.13` once if your distro disables automatic Python downloads).
+> **Tip:** Passing `--python 3.13` ensures `uv` uses a compatible Python version even if your system defaults to Python 3.15+. If your Linux distro has `uv` Python downloads set to manual, run `uv python install 3.13` once first.
 
 ### 4. Verify your setup
 
 ```bash
-easyt doctor
+ezt doctor
 ```
 
 This checks Python, `ffmpeg`, whether CUDA or CPU was detected, and shows where your config and queue files live.
 
 ### Updating
 
-Because YouTube changes frequently, updating keeps `yt-dlp` and `easy-transcriber` working smoothly:
+Because YouTube changes frequently, updating keeps `yt-dlp` and `eztranscriber` working smoothly:
 
 ```bash
-uv tool upgrade easy-transcriber
+uv tool upgrade eztranscriber
 ```
 
 Your saved settings and queue are stored outside the package environment and are never wiped on update.
@@ -91,23 +91,23 @@ Your saved settings and queue are stored outside the package environment and are
 ### Uninstalling
 
 ```bash
-uv tool uninstall easy-transcriber
+uv tool uninstall eztranscriber
 ```
 
 ## Config & Cache Locations
 
 Settings (`config.json`) and the saved queue (`queue.json`) are stored automatically in your OS standard folder:
 
-- **Windows:** `%APPDATA%\easytranscriber\` (temp downloads: `%LOCALAPPDATA%\easytranscriber\Cache\temp_outputs\`)
-- **macOS:** `~/Library/Application Support/easytranscriber/` (temp downloads: `~/Library/Caches/easytranscriber/temp_outputs/`)
-- **Linux:** `~/.config/easytranscriber/` (temp downloads: `~/.cache/easytranscriber/temp_outputs/`)
+- **Windows:** `%APPDATA%\eztranscriber\` (temp downloads: `%LOCALAPPDATA%\eztranscriber\Cache\temp_outputs\`)
+- **macOS:** `~/Library/Application Support/eztranscriber/` (temp downloads: `~/Library/Caches/eztranscriber/temp_outputs/`)
+- **Linux:** `~/.config/eztranscriber/` (temp downloads: `~/.cache/eztranscriber/temp_outputs/`)
 
-On your first run, you'll be prompted once for where to save finished subtitles. That folder is remembered until you change it in `easyt config`.
+On your first run, you'll be prompted once for where to save finished subtitles. That folder is remembered until you change it in `ezt config`.
 
 
 ## Configuration
 
-Run `easyt config` to open the interactive settings menu (or update a single key with `easyt config --set <key>=<value>`).
+Run `ezt config` to open the interactive settings menu (or update a single key with `ezt config --set <key>=<value>`).
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ Run `easyt config` to open the interactive settings menu (or update a single key
 | `selected_model` | `large-v3-turbo` | Whisper model to use (see table below). |
 | `device` | `auto` | Compute device: `auto`, `cuda`, or `cpu`. |
 | `compute_type` | `auto` | Precision: `auto`, `float16`, `int8`, `int8_float16`, or `float32`. |
-| `banned_phrases` | `[]` | Optional list of hallucinated speaker labels or phrases to strip from output (`add` / `remove` / `suggested` / `clear` inside `easyt config`). |
+| `banned_phrases` | `[]` | Optional list of hallucinated speaker labels or phrases to strip from output (`add` / `remove` / `suggested` / `clear` inside `ezt config`). |
 
 ### Model Sizes
 

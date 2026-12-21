@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 from typing import Callable, Optional
-from easytranscriber.utils.text_filter import compile_patterns, filter_text_with_log
+from eztranscriber.utils.text_filter import compile_patterns, filter_text_with_log
 
 
 def _register_cuda_libs() -> None:

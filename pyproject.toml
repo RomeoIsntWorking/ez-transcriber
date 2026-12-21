@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "easy-transcriber"
-version = "0.1.0"
+name = "eztranscriber"
+version = "0.1.1"
 description = "Download, convert, and transcribe YouTube videos or local media with faster-whisper."
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -26,8 +26,8 @@ cuda = [
 ]
 
 [project.scripts]
-easytranscriber = "easytranscriber.main:app"
-easyt = "easytranscriber.main:app"
+eztranscriber = "eztranscriber.main:app"
+ezt = "eztranscriber.main:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/easytranscriber"]
+packages = ["src/eztranscriber"]

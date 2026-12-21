@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-APP_NAME = "easytranscriber"
+APP_NAME = "eztranscriber"
 
 
 def get_config_dir(app_name: str = APP_NAME) -> Path:

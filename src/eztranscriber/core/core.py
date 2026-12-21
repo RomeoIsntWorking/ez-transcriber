@@ -3,12 +3,12 @@ import shutil
 from pathlib import Path
 from typing import Any, Callable, List, Optional
 
-from easytranscriber.core.task import Task, TaskFactory, TaskStatus, TaskType
-from easytranscriber.utils.config import CONFIG_PATH, QUEUE_PATH, load_config, resolve_device_settings, save_config
-from easytranscriber.utils.converter import convert_file_path
-from easytranscriber.utils.downloader import download_youtube_audio
-from easytranscriber.utils.queue_store import load_queue, save_queue
-from easytranscriber.utils.transcriber import generate_srt
+from eztranscriber.core.task import Task, TaskFactory, TaskStatus, TaskType
+from eztranscriber.utils.config import CONFIG_PATH, QUEUE_PATH, load_config, resolve_device_settings, save_config
+from eztranscriber.utils.converter import convert_file_path
+from eztranscriber.utils.downloader import download_youtube_audio
+from eztranscriber.utils.queue_store import load_queue, save_queue
+from eztranscriber.utils.transcriber import generate_srt
 
 logger = logging.getLogger(__name__)
 

@@ -13,13 +13,13 @@ from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeEl
 from rich.table import Table
 from rich.text import Text
 
-from easytranscriber.core.core import PipelineCore
-from easytranscriber.core.task import TaskStatus
-from easytranscriber.utils.config import CONFIG_PATH, DEFAULT_CONFIG, QUEUE_PATH, detect_hardware, load_config
-from easytranscriber.utils.text_filter import compile_patterns
+from eztranscriber.core.core import PipelineCore
+from eztranscriber.core.task import TaskStatus
+from eztranscriber.utils.config import CONFIG_PATH, DEFAULT_CONFIG, QUEUE_PATH, detect_hardware, load_config
+from eztranscriber.utils.text_filter import compile_patterns
 
 app = typer.Typer(
-    name="easytranscriber",
+    name="eztranscriber",
     help="Download, convert, and transcribe YouTube videos or local media with faster-whisper.",
     no_args_is_help=False,
     add_completion=False,
@@ -808,7 +808,7 @@ def _render_status_banner(subtitle: str = "") -> None:
     lang = cfg.get("language") or "auto"
     model = cfg.get("selected_model", "large-v3-turbo")
 
-    title_line = "[bold cyan]EasyTranscriber[/bold cyan]"
+    title_line = "[bold cyan]EZTranscriber[/bold cyan]"
     if subtitle:
         title_line += f"  [dim]›[/dim]  [bold]{subtitle}[/bold]"
     status_line = (
@@ -949,16 +949,16 @@ def _menu_syntax() -> None:
     console.clear()
     _render_status_banner("CLI Syntax & Flags")
 
-    cmd_table = Table(title="Direct Commands  [dim](use 'easyt' or 'easytranscriber')[/dim]", box=box.ROUNDED, border_style="cyan")
+    cmd_table = Table(title="Direct Commands  [dim](use 'ezt' or 'eztranscriber')[/dim]", box=box.ROUNDED, border_style="cyan")
     cmd_table.add_column("Command", style="bold cyan", no_wrap=True)
     cmd_table.add_column("What it does")
-    cmd_table.add_row("easyt", "Open this interactive dashboard")
-    cmd_table.add_row("easyt run <source>", "Transcribe one YouTube URL or local file immediately")
-    cmd_table.add_row("easyt add <source...>", "Add one or more URLs / local files to queue.json")
-    cmd_table.add_row("easyt queue [--clear]", "View or clear the saved queue")
-    cmd_table.add_row("easyt batch", "Transcribe everything pending in queue.json")
-    cmd_table.add_row("easyt config [--set k=v]", "Open settings menu or update one setting directly")
-    cmd_table.add_row("easyt doctor", "Check Python, ffmpeg, CUDA/CPU, and file paths")
+    cmd_table.add_row("ezt", "Open this interactive dashboard")
+    cmd_table.add_row("ezt run <source>", "Transcribe one YouTube URL or local file immediately")
+    cmd_table.add_row("ezt add <source...>", "Add one or more URLs / local files to queue.json")
+    cmd_table.add_row("ezt queue [--clear]", "View or clear the saved queue")
+    cmd_table.add_row("ezt batch", "Transcribe everything pending in queue.json")
+    cmd_table.add_row("ezt config [--set k=v]", "Open settings menu or update one setting directly")
+    cmd_table.add_row("ezt doctor", "Check Python, ffmpeg, CUDA/CPU, and file paths")
     console.print(cmd_table)
 
     flag_table = Table(title="Common Flags  [dim](for run / add / batch)[/dim]", box=box.ROUNDED, border_style="dim")
@@ -978,9 +978,9 @@ def _menu_syntax() -> None:
     console.print(
         Panel(
             "[dim]# Quick examples[/dim]\n"
-            "[bold]easyt run[/bold] https://youtu.be/VIDEO_ID -l ja --label ep01\n"
-            "[bold]easyt run[/bold] lecture.mp4 --transcript-only\n"
-            "[bold]easyt add[/bold] clip1.mp4 https://youtu.be/VIDEO_ID && [bold]easyt batch[/bold]",
+            "[bold]ezt run[/bold] https://youtu.be/VIDEO_ID -l ja --label ep01\n"
+            "[bold]ezt run[/bold] lecture.mp4 --transcript-only\n"
+            "[bold]ezt add[/bold] clip1.mp4 https://youtu.be/VIDEO_ID && [bold]ezt batch[/bold]",
             title="Examples",
             box=box.ROUNDED,
             border_style="dim",
@@ -990,7 +990,7 @@ def _menu_syntax() -> None:
 
 
 def _interactive_shell() -> None:
-    """Interactive Rich menu loop launched when running 'easyt' / 'easytranscriber' with no arguments."""
+    """Interactive Rich menu loop launched when running 'ezt' / 'eztranscriber' with no arguments."""
     menu_items = [
         ("1", "run", "Transcribe a single YouTube URL or local file now"),
         ("2", "add", "Add YouTube URLs or local files to the queue"),
@@ -999,7 +999,7 @@ def _interactive_shell() -> None:
         ("5", "config", "Edit settings (model, language, output dir, banned phrases)"),
         ("6", "doctor", "Check Python, ffmpeg, and CUDA/CPU"),
         ("7", "syntax", "CLI commands, flags, and usage cheat sheet"),
-        ("q", "exit", "Exit EasyTranscriber"),
+        ("q", "exit", "Exit EZTranscriber"),
     ]
     menu_map = {num: name for num, name, _ in menu_items if num != "q"}
 
@@ -1017,13 +1017,13 @@ def _interactive_shell() -> None:
         console.print(menu_table)
 
         try:
-            choice = typer.prompt("easyt>", prompt_suffix=" ", default="", show_default=False).strip().lower()
+            choice = typer.prompt("ezt>", prompt_suffix=" ", default="", show_default=False).strip().lower()
         except (typer.Abort, KeyboardInterrupt, EOFError):
-            console.print("\n[dim]Exiting EasyTranscriber...[/dim]")
+            console.print("\n[dim]Exiting EZTranscriber...[/dim]")
             break
 
         if choice in ("q", "quit", "exit"):
-            console.print("[dim]Exiting EasyTranscriber...[/dim]")
+            console.print("[dim]Exiting EZTranscriber...[/dim]")
             break
         if not choice:
             continue

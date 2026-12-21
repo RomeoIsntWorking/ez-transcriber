@@ -3,8 +3,8 @@ import logging
 from pathlib import Path
 from typing import List
 
-from easytranscriber.core.task import Task, TaskFactory, TaskStatus, TaskType
-from easytranscriber.utils.config import QUEUE_PATH
+from eztranscriber.core.task import Task, TaskFactory, TaskStatus, TaskType
+from eztranscriber.utils.config import QUEUE_PATH
 
 logger = logging.getLogger(__name__)
 
