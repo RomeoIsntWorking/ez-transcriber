@@ -6,7 +6,7 @@ This tool was originally made for Japanese immersion, allowing users to transcri
 
 **Note: I'm not including a demo video, mainly because I don't want to and the tool is pretty easy to use once you install it. Might add one later or if someone makes a better one I'll just add it.**
 
-![EZTranscriber Dashboard](https://raw.githubusercontent.com/RomeoIsntWorking/easy-transcriber/main/assets/Easy_Transcriber_Dashboard.png)
+![EZTranscriber Dashboard](https://raw.githubusercontent.com/RomeoIsntWorking/easy-transcriber/main/assets/ez_transcriber_dash.png)
 
 ## Prerequisites
 
