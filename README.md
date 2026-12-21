@@ -1,4 +1,4 @@
-# EZTranscriber
+# EZ Transcriber
 
 A local audio transcription tool that uses ffmpeg or yt-dlp to extract audio and faster-whisper to transcribe that audio into a usable .srt file or a .txt transcript that you can use.
 
