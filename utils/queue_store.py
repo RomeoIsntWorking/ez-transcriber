@@ -1,8 +1,12 @@
 import json
+import logging
 from pathlib import Path
 from typing import List
 
 from core.task import Task, TaskFactory, TaskStatus, TaskType
+from utils.config import QUEUE_PATH
+
+logger = logging.getLogger(__name__)
 
 IN_PROGRESS_STATUSES = {
     TaskStatus.DOWNLOADING,
@@ -11,7 +15,7 @@ IN_PROGRESS_STATUSES = {
 }
 
 
-def load_queue(queue_path: Path = Path("queue.json")) -> List[Task]:
+def load_queue(queue_path: Path = QUEUE_PATH) -> List[Task]:
     if not queue_path.exists():
         return []
 
@@ -35,22 +39,33 @@ def load_queue(queue_path: Path = Path("queue.json")) -> List[Task]:
                     task_type=TaskType[item["task_type"]],
                     forced_status=status,
                     error_message=item.get("error_message"),
+                    label=item.get("label"),
+                    language=item.get("language"),
+                    make_srt=item.get("make_srt"),
+                    make_transcript=item.get("make_transcript"),
+                    keep_audio=item.get("keep_audio"),
                 )
             )
         except (KeyError, TypeError, ValueError, FileNotFoundError) as err:
-            print(f"[QueueStore] Skipped invalid saved task: {err}")
+            logger.warning("Skipped invalid saved task: %s", err)
             continue
 
     return tasks
 
 
-def save_queue(queue: List[Task], queue_path: Path = Path("queue.json")) -> None:
+def save_queue(queue: List[Task], queue_path: Path = QUEUE_PATH) -> None:
+    queue_path.parent.mkdir(parents=True, exist_ok=True)
     serialized = [
         {
             "task_type": task.task_type.name,
             "source": task.source,
             "status": task.status.name,
             "error_message": task.error_message,
+            "label": task.label,
+            "language": task.language,
+            "make_srt": task.make_srt,
+            "make_transcript": task.make_transcript,
+            "keep_audio": task.keep_audio,
         }
         for task in queue
     ]
