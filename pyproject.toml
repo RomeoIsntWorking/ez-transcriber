@@ -3,9 +3,12 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "easytranscriber"
+name = "easy-transcriber"
 version = "0.1.0"
 description = "Download, convert, and transcribe YouTube videos or local media with faster-whisper."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.11,<3.15"
 dependencies = [
     "av>=11,<17",
