@@ -1,15 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
-name = "subtitlegenerator"
+name = "easytranscriber"
 version = "0.1.0"
+description = "Download, convert, and transcribe YouTube videos or local media with faster-whisper."
 requires-python = ">=3.11,<3.15"
 dependencies = [
     "av>=11,<17",
     "faster-whisper>=1.2.1",
     "ffmpeg-python>=0.2.0",
-    "nvidia-cublas-cu12>=12.9.2.10",
-    "nvidia-cudnn-cu12>=9.27.0.42",
     "rich>=15.0.0",
-    "textual>=8.2.8",
     "typer>=0.29.3",
     "yt-dlp>=2026.8.19",
 ]
+
+[project.optional-dependencies]
+cuda = [
+    "nvidia-cublas-cu12>=12.9.2.10",
+    "nvidia-cudnn-cu12>=9.27.0.42",
+]
+
+[project.scripts]
+easytranscriber = "easytranscriber.main:app"
+easyt = "easytranscriber.main:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/easytranscriber"]

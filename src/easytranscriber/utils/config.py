@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-APP_NAME = "subtitlegenerator"
+APP_NAME = "easytranscriber"
 
 
 def get_config_dir(app_name: str = APP_NAME) -> Path:

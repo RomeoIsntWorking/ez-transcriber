@@ -12,13 +12,13 @@ from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeEl
 from rich.table import Table
 from rich.text import Text
 
-from core.core import PipelineCore
-from core.task import TaskStatus
-from utils.config import CONFIG_PATH, DEFAULT_CONFIG, QUEUE_PATH, detect_hardware, load_config
-from utils.text_filter import compile_patterns
+from easytranscriber.core.core import PipelineCore
+from easytranscriber.core.task import TaskStatus
+from easytranscriber.utils.config import CONFIG_PATH, DEFAULT_CONFIG, QUEUE_PATH, detect_hardware, load_config
+from easytranscriber.utils.text_filter import compile_patterns
 
 app = typer.Typer(
-    name="subgen",
+    name="easytranscriber",
     help="Download, convert, and transcribe YouTube videos or local media with faster-whisper.",
     no_args_is_help=True,
     add_completion=False,
